@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>다가오면 인사하기</title>
+<!-- 📱 홈 화면 아이콘 (같은 폴더에 hello_greeter.webmanifest · hello_icon-192.png · hello_icon-512.png) -->
+<link rel="manifest" href="hello_greeter.webmanifest">
+<link rel="icon" href="hello_icon-192.png">
+<link rel="apple-touch-icon" href="hello_icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="인사하기">
 <style>
   html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; overflow: hidden; -webkit-user-select: none; user-select: none; }
   #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; background: #111; }
@@ -12,6 +19,8 @@
   #start p { margin: 0; color: #aaa; font-size: 15px; line-height: 1.6; }
   #go { border: 0; border-radius: 16px; padding: 16px 34px; font-size: 19px; font-weight: 700; background: #ff7aa8; color: #fff; }
   #err { color: #ff8a8a; font-size: 14px; min-height: 20px; }
+  #home { border: 2px solid #ff7aa8; border-radius: 14px; padding: 12px 24px; font-size: 16px; font-weight: 700; background: none; color: #ff9bbd; }
+  #homeTip { display: none; max-width: 320px; color: #ccc; font-size: 14px; line-height: 1.6; background: #222; border-radius: 12px; padding: 12px 14px; }
   #screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 16px; padding: 24px; text-align: center;
     background: radial-gradient(circle at 50% 35%, #fff4f8, #ffd9e6); color: #6b3a4a; opacity: 0; transition: opacity .6s; }
   #screen.on { opacity: 1; }
@@ -30,6 +39,8 @@
   <h1>다가오면 인사하기</h1>
   <p>시작을 누르고 카메라를 허락해 주세요.<br>화면이 까맣게 꺼졌다가, 누가 다가오면 켜지면서 인사해요.<br>영상은 저장하거나 어디로 보내지 않아요.</p>
   <button id="go" type="button">시작하기</button>
+  <button id="home" type="button">📱 홈 화면에 아이콘 만들기</button>
+  <div id="homeTip"></div>
   <div id="err"></div>
 </div>
 <!-- 2) 켜진 화면 -->
@@ -112,6 +123,21 @@ function look() {
   if (ratio > SET.wakeRatio) { S.lastMove = now; wake(); }
   else if (S.on && now - S.lastMove > SET.stayOn) sleep();
 }
+
+/* 📱 홈 화면에 아이콘 만들기 */
+let installEv = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; });   // 안드로이드 크롬 · 삼성 인터넷 = 바로 띄울 수 있어요
+const isApp = () => matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if (isApp()) $('home').style.display = 'none';                                // 이미 아이콘으로 열었어요
+window.addEventListener('appinstalled', () => { $('home').style.display = 'none'; $('homeTip').style.display = 'block'; $('homeTip').textContent = '홈 화면에 아이콘을 만들었어요 🎉 이제 아이콘을 눌러 실행하세요'; });
+$('home').onclick = async () => {
+  const tip = $('homeTip'); tip.style.display = 'block';
+  if (installEv) { installEv.prompt(); const r = await installEv.userChoice; installEv = null; tip.textContent = r.outcome === 'accepted' ? '홈 화면에 아이콘을 만들었어요 🎉' : '취소했어요. 다시 누르면 브라우저 메뉴로 안내해요'; return; }
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  tip.innerHTML = ios
+    ? '아이폰 · 아이패드 : 사파리 아래 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b> → 추가'
+    : '브라우저 오른쪽 위 <b>⋮ 메뉴</b> → <b>홈 화면에 추가</b> (또는 <b>앱 설치</b>) → 추가';
+};
 
 /* 시작 */
 $('go').onclick = async () => {
