@@ -1,264 +1,135 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>카드가 건네는 메시지</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>다가오면 인사하기</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;padding:0;font-family:Arial,"Noto Sans KR",sans-serif;text-align:center;background:#1d2671;color:#fff;min-height:100vh;position:relative;overflow-x:hidden}
-.bg-container{position:fixed;top:0;left:0;width:100vw;height:100vh;background:linear-gradient(135deg,#1d2671 0%,#3b2667 50%,#1e1035 100%);z-index:-2;overflow:hidden}
-.aurora{position:absolute;top:-50%;left:-50%;width:200%;height:200%;border-radius:40%;opacity:.6;filter:blur(60px);mix-blend-mode:screen;animation:moveAurora 18s infinite alternate ease-in-out;pointer-events:none}
-.aurora-1{background:radial-gradient(circle at 30% 30%,rgba(255,150,220,.8),rgba(180,100,255,.5),transparent 60%)}
-.aurora-2{background:radial-gradient(circle at 70% 50%,rgba(100,255,210,.8),rgba(80,200,240,.5),transparent 60%);animation-duration:22s;animation-delay:-5s}
-.stars{position:fixed;top:0;left:0;width:100%;height:100%;background-image:radial-gradient(1.5px 1.5px at 20px 30px,#fff,rgba(0,0,0,0)),radial-gradient(2px 2px at 150px 80px,rgba(255,255,255,.9),rgba(0,0,0,0)),radial-gradient(1px 1px at 280px 120px,#fff,rgba(0,0,0,0)),radial-gradient(2.5px 2.5px at 400px 200px,rgba(255,255,255,.8),rgba(0,0,0,0));background-size:500px 500px;opacity:.8;z-index:-1;pointer-events:none}
-@keyframes moveAurora{0%{transform:rotate(0deg) translate(0,0) scale(1)}50%{transform:rotate(15deg) translate(-5%,8%) scale(1.1)}100%{transform:rotate(-10deg) translate(5%,-5%) scale(.95)}}
-.container{position:relative;z-index:1;width:100%;max-width:700px;margin:0 auto;padding:60px 20px}
-#topMenu{transition:opacity .8s ease}
-#topMenu.hidden{display:none}
-#logo{display:block;width:auto;height:auto;max-width:none;margin:0 auto 25px;border-radius:20px;box-shadow:0 8px 25px rgba(0,0,0,.25)}
-h1{margin:0 0 30px;font-size:36px;font-weight:600;letter-spacing:-1px;text-shadow:0 2px 10px rgba(0,0,0,.3)}
-#notice{margin:-10px 0 30px;font-size:14px;color:rgba(255,255,255,.7);letter-spacing:-.3px}
-#startButton,#messageButton{padding:16px 38px;border:0;border-radius:50px;background:rgba(255,255,255,.9);color:#1e1035;font-size:18px;font-weight:600;cursor:pointer;backdrop-filter:blur(5px);box-shadow:0 4px 15px rgba(0,0,0,.2);transition:transform .2s,background .2s,box-shadow .2s}
-#startButton:hover,#messageButton:hover{background:#fff;transform:translateY(-2px);box-shadow:0 6px 20px rgba(255,255,255,.3)}
-#startButton:active,#messageButton:active{transform:translateY(0)}
-#startButton:disabled,#messageButton:disabled{background:rgba(255,255,255,.4);color:rgba(255,255,255,.7);cursor:default;transform:none;box-shadow:none}
-#intro{display:none;min-height:500px;align-items:center;justify-content:center;flex-direction:column}
-#introText{font-size:28px;line-height:1.7;letter-spacing:-.5px;word-break:keep-all;opacity:0;text-shadow:0 2px 8px rgba(0,0,0,.4);transition:opacity .8s ease}
-#introText.show{opacity:1}
-#messageButton{display:none;margin-top:35px;opacity:0;transform:translateY(12px);transition:opacity 1.2s ease,transform 1.2s ease}
-#messageButton.show{opacity:1;transform:translateY(0)}
-#result{margin-top:30px;min-height:400px}
-#countdown{display:none;height:400px;align-items:center;justify-content:center;font-size:90px;font-weight:400;color:#fff;text-shadow:0 0 20px rgba(255,255,255,.6)}
-#countdownNumber{display:block;animation:countdownFade 1s ease}
-@keyframes countdownFade{0%{opacity:0;transform:scale(1.2)}25%{opacity:1;transform:scale(1)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.95)}}
-#cardResult{display:none;opacity:0;transform:translateY(15px);transition:opacity 1s ease,transform 1s ease}
-#cardResult.show{opacity:1;transform:translateY(0)}
-#cardImage{display:block;width:auto;max-width:100%;max-height:500px;margin:0 auto 20px;border-radius:12px;box-shadow:0 15px 40px rgba(0,0,0,.4)}
-#cardText{max-width:600px;margin:0 auto;font-size:20px;line-height:1.8;letter-spacing:-.3px;word-break:keep-all;text-shadow:0 1px 5px rgba(0,0,0,.3)}
-#commentSection{max-width:600px;margin:25px auto 0;padding-top:15px;border-top:1px dashed rgba(255,255,255,.3);opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity 1.2s ease,transform 1.2s ease}
-#commentSection.show{opacity:1;transform:translateY(0);pointer-events:auto}
-#commentToggle{border:0;background:none;color:rgba(255,255,255,.8);font-size:15px;cursor:pointer;padding:4px 15px}
-#commentForm{display:none;margin-top:12px}
-#commentMessage{margin:0 0 15px;font-size:15px;line-height:1.6;color:rgba(255,255,255,.8);word-break:keep-all}
-#commentMessage small{display:block;margin-top:4px;font-size:13px;color:rgba(255,255,255,.6)}
-#commentBox{display:flex;gap:10px;width:100%}
-#commentInput{flex:1;min-width:0;height:48px;padding:0 16px;border:1px solid rgba(255,255,255,.3);border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font-size:15px;outline:none;backdrop-filter:blur(5px);transition:border-color .2s,box-shadow .2s}
-#commentInput::placeholder{color:rgba(255,255,255,.5)}
-#commentInput:focus{border-color:rgba(255,255,255,.8);box-shadow:0 0 0 3px rgba(255,255,255,.1)}
-#commentButton{flex-shrink:0;height:48px;padding:0 20px;border:0;border-radius:10px;background:#fff;color:#1e1035;font-size:15px;font-weight:600;cursor:pointer;transition:background .2s,transform .2s}
-#commentButton:hover{background:rgba(255,255,255,.9)}
-#commentButton:active{transform:translateY(1px)}
-#commentButton:disabled{background:rgba(255,255,255,.4);color:rgba(255,255,255,.7);cursor:default}
-#savedMessage{display:none;margin-top:12px;font-size:14px;color:rgba(255,255,255,.8)}
-@media(max-width:600px){
-.container{padding:25px 15px}
-#logo{max-width:90vw;margin-bottom:20px;border-radius:16px}
-h1{font-size:28px}
-#notice{font-size:13px}
-#introText{font-size:23px}
-#countdown{font-size:70px;height:350px}
-#cardImage{max-height:350px;margin-bottom:15px}
-#cardText{font-size:20px;line-height:1.8}
-#commentSection{margin-top:20px;padding-top:12px}
-#commentMessage{font-size:14px}
-#commentBox{gap:7px}
-#commentInput{font-size:14px;padding:0 12px;height:44px}
-#commentButton{padding:0 15px;font-size:14px;height:44px}
-}
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; background: #111; }
+  #start h1 { margin: 0; font-size: 24px; }
+  #start p { margin: 0; color: #aaa; font-size: 15px; line-height: 1.6; }
+  #go { border: 0; border-radius: 16px; padding: 16px 34px; font-size: 19px; font-weight: 700; background: #ff7aa8; color: #fff; }
+  #err { color: #ff8a8a; font-size: 14px; min-height: 20px; }
+  #screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 16px; padding: 24px; text-align: center;
+    background: radial-gradient(circle at 50% 35%, #fff4f8, #ffd9e6); color: #6b3a4a; opacity: 0; transition: opacity .6s; }
+  #screen.on { opacity: 1; }
+  #screen .face { font-size: 72px; line-height: 1; }
+  #screen .hi { font-size: 30px; font-weight: 800; }
+  #screen .sub { font-size: 20px; }
+  #screen .time { font-size: 16px; color: #a0707f; }
+  #dbg { position: fixed; right: 8px; bottom: 8px; font: 12px/1.4 monospace; color: #555; text-align: right; pointer-events: none; }
+  #cv { display: none; }
+  video { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 </style>
 </head>
 <body>
-<div class="bg-container">
-<div class="aurora aurora-1"></div>
-<div class="aurora aurora-2"></div>
+<!-- 1) 시작 : 휴대폰은 카메라 · 소리를 쓰려면 한 번 눌러야 해요 -->
+<div id="start">
+  <h1>다가오면 인사하기</h1>
+  <p>시작을 누르고 카메라를 허락해 주세요.<br>화면이 까맣게 꺼졌다가, 누가 다가오면 켜지면서 인사해요.<br>영상은 저장하거나 어디로 보내지 않아요.</p>
+  <button id="go" type="button">시작하기</button>
+  <div id="err"></div>
 </div>
-<div class="stars"></div>
-<div class="container">
-<div id="topMenu">
-<img id="logo" src="logo.jpg" alt="로고">
-<h1>카드가 건네는 메시지</h1>
-<p id="notice">마음속 질문 하나에, 한 번의 메시지만 효력</p>
-<button id="startButton">시작하기</button>
+<!-- 2) 켜진 화면 -->
+<div id="screen" role="status" aria-live="polite">
+  <div class="face">😊</div>
+  <div class="hi">안녕하세요!</div>
+  <div class="sub">무엇을 도와드릴까요?</div>
+  <div class="time" id="now"></div>
 </div>
-<div id="intro">
-<div id="introText"></div>
-<button id="messageButton">메시지 받기</button>
-</div>
-<div id="result">
-<div id="countdown"><span id="countdownNumber"></span></div>
-<div id="cardResult">
-<img id="cardImage" src="" alt="타로 카드">
-<div id="cardText"></div>
-<div id="commentSection">
-<button id="commentToggle" type="button">말랑달콤 타로에게 한마디 (클릭)</button>
-<div id="commentForm">
-<p id="commentMessage">느낀점이나 건의사항이 있으시면 작성하여 전송해 주세요.</p>
-<div id="commentBox">
-<input type="text" id="commentInput" maxlength="500">
-<button id="commentButton" type="button">전송</button>
-</div>
-<div id="savedMessage">저장되었습니다.</div>
-</div>
-</div>
-</div>
-</div>
-</div>
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="cv" width="64" height="48"></canvas>
+<div id="dbg"></div>
+
 <script>
-const IMAGE_DATA_URL="https://raw.githubusercontent.com/softsweettarot/Message/main/images.txt",TEXT_DATA_URL="https://raw.githubusercontent.com/softsweettarot/Message/main/texts.txt",GOOGLE_SCRIPT_URL="https://script.google.com/macros/s/AKfycbw_Ka3rztRHsOMR30u8u5_tzObwHgZitSEtGXRIQCyBxEHeYw2C71N31gLyqMGDa88N/exec";
-let images=[],texts=[];
-const $=id=>document.getElementById(id);
-function convertGoogleDriveUrl(url){
-const m=url.trim().match(/\/d\/([a-zA-Z0-9_-]+)/);
-return m?`https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000`:url.trim()
+/* 설정 (필요하면 숫자만 바꿔요) */
+const SET = {
+  every: 200,          // 몇 ms 마다 움직임을 볼지
+  pixDiff: 28,         // 한 점이 이만큼 (0~255) 바뀌면 '움직였다'
+  wakeRatio: 0.03,     // 화면의 3% 넘게 움직이면 사람이 왔다고 봐요
+  stayOn: 15000,       // 마지막 움직임 뒤 15초 지나면 다시 꺼져요
+  sayAgain: 60000,     // 같은 인사는 1분에 한 번만
+  warmup: 2000,        // 시작하고 2초는 카메라가 자리 잡게 쉬어요
+  debug: false         // true = 오른쪽 아래에 움직임 숫자
+};
+const $ = id => document.getElementById(id);
+const S = { prev: null, on: false, lastMove: 0, lastSay: 0, start: 0, lock: null, voice: null };
+
+/* 화면이 저절로 꺼지지 않게 (지원하는 브라우저만) */
+async function keepAwake() {
+  try { if ('wakeLock' in navigator) { S.lock = await navigator.wakeLock.request('screen'); } } catch (e) {}
 }
-function setLogoSize(){
-const logo=$("logo");
-if(!logo.naturalWidth)return;
-const originalWidth=logo.naturalWidth;
-const originalHeight=logo.naturalHeight;
-const scale=.5;
-let width=originalWidth*scale;
-let height=originalHeight*scale;
-const maxWidth=window.innerWidth<=600?window.innerWidth*.9:originalWidth*.5;
-if(width>maxWidth){
-const ratio=maxWidth/width;
-width=maxWidth;
-height*=ratio;
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.start) keepAwake(); });
+
+/* 한국어 목소리 */
+function pickVoice() {
+  const vs = speechSynthesis.getVoices();
+  S.voice = vs.find(v => /ko[-_]KR/i.test(v.lang)) || vs.find(v => /^ko/i.test(v.lang)) || null;
 }
-logo.style.width=width+"px";
-logo.style.height=height+"px";
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(t) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t);
+  u.lang = 'ko-KR'; if (S.voice) u.voice = S.voice; u.rate = 1; u.pitch = 1.1;
+  speechSynthesis.speak(u);
 }
-$("logo").addEventListener("load",setLogoSize);
-window.addEventListener("resize",setLogoSize);
-function loadLogo(){
-const logo=$("logo");
-if(logo.complete&&logo.naturalWidth)setLogoSize();
+
+/* 켜기 · 끄기 (웹은 진짜 화면을 끌 수 없어서 = 까만 화면) */
+function wake() {
+  if (S.on) return;
+  S.on = true;
+  const sc = $('screen'); sc.style.display = 'flex'; requestAnimationFrame(() => sc.classList.add('on'));
+  tick();
+  if (Date.now() - S.lastSay > SET.sayAgain) { S.lastSay = Date.now(); say('안녕하세요. 무엇을 도와드릴까요?'); }
 }
-async function loadData(){
-try{
-const[i,t]=await Promise.all([fetch(IMAGE_DATA_URL),fetch(TEXT_DATA_URL)]);
-if(!i.ok||!t.ok)throw Error("데이터 로딩 실패");
-images=(await i.text()).split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(convertGoogleDriveUrl);
-texts=(await t.text()).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-if(images.length!==texts.length)return console.error("이미지와 텍스트 개수가 다릅니다.");
-images.forEach(url=>{const img=new Image();img.src=url})
-}catch(e){console.error("데이터 로딩 오류:",e)}
+function sleep() {
+  if (!S.on) return;
+  S.on = false;
+  const sc = $('screen'); sc.classList.remove('on'); setTimeout(() => { if (!S.on) sc.style.display = 'none'; }, 600);
 }
-function preloadImage(url){
-return new Promise((resolve,reject)=>{
-const img=new Image();
-img.onload=()=>resolve(img);
-img.onerror=reject;
-img.src=url
-})
+function tick() {
+  const d = new Date();
+  $('now').textContent = d.toLocaleString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long', hour: '2-digit', minute: '2-digit' });
 }
-function showIntro(message,duration){
-return new Promise(resolve=>{
-const text=$("introText");
-text.classList.remove("show");
-setTimeout(()=>{
-text.textContent=message;
-text.classList.add("show");
-setTimeout(()=>{
-text.classList.remove("show");
-setTimeout(resolve,800);
-},duration);
-},800);
-})
+setInterval(() => { if (S.on) tick(); }, 30000);
+
+/* 움직임 보기 : 아주 작게 줄인 흑백 그림을 지난번과 견줘요 (그림은 저장하지 않아요) */
+function look() {
+  const v = $('cam'), cv = $('cv'), g = cv.getContext('2d', { willReadFrequently: true });
+  if (v.readyState < 2) return;
+  g.drawImage(v, 0, 0, cv.width, cv.height);
+  const px = g.getImageData(0, 0, cv.width, cv.height).data, n = cv.width * cv.height, gray = new Uint8Array(n);
+  for (let i = 0; i < n; i++) gray[i] = (px[i * 4] * 77 + px[i * 4 + 1] * 150 + px[i * 4 + 2] * 29) >> 8;
+  let moved = 0;
+  if (S.prev) for (let i = 0; i < n; i++) if (Math.abs(gray[i] - S.prev[i]) > SET.pixDiff) moved++;
+  S.prev = gray;
+  const ratio = moved / n, now = Date.now();
+  if (SET.debug) $('dbg').textContent = (ratio * 100).toFixed(1) + '% ' + (S.on ? 'ON' : 'off');
+  if (now - S.start < SET.warmup) return;
+  if (ratio > SET.wakeRatio) { S.lastMove = now; wake(); }
+  else if (S.on && now - S.lastMove > SET.stayOn) sleep();
 }
-async function startExperience(){
-$("topMenu").classList.add("hidden");
-$("intro").style.display="flex";
-await showIntro("카드로 알고 싶은 것을, 마음속에 떠올려보세요.",5000);
-const text=$("introText"),button=$("messageButton");
-button.classList.remove("show");
-button.style.display="none";
-setTimeout(()=>{
-text.textContent="준비되셨다면, 버튼을 눌러 메시지를 받아보세요.";
-text.classList.add("show");
-setTimeout(()=>{
-button.style.display="block";
-requestAnimationFrame(()=>button.classList.add("show"));
-},3000);
-},800);
-}
-async function drawCard(){
-if(!images.length||!texts.length||images.length!==texts.length)return;
-const button=$("messageButton"),cardResult=$("cardResult"),input=$("commentInput"),commentSection=$("commentSection");
-button.disabled=true;
-cardResult.classList.remove("show");
-cardResult.style.display="none";
-commentSection.classList.remove("show");
-input.value="";
-$("savedMessage").style.display="none";
-const i=Math.floor(Math.random()*images.length),image=images[i],text=texts[i];
-const imagePromise=preloadImage(image);
-const countdown=$("countdown"),number=$("countdownNumber");
-$("intro").style.display="none";
-countdown.style.display="flex";
-for(let n=5;n>=1;n--){
-number.textContent=n;
-number.style.animation="none";
-void number.offsetWidth;
-number.style.animation="countdownFade 1s ease";
-await wait(1000);
-}
-countdown.style.display="none";
-try{
-await imagePromise
-}catch(e){
-console.error("이미지를 불러오지 못했습니다.",e);
-button.disabled=false;
-return
-}
-$("cardImage").src=image;
-$("cardText").textContent=text;
-cardResult.style.display="block";
-requestAnimationFrame(()=>requestAnimationFrame(()=>{
-cardResult.classList.add("show");
-setTimeout(()=>{
-commentSection.classList.add("show");
-},5000);
-}));
-button.disabled=false
-}
-async function submitComment(){
-const input=$("commentInput"),button=$("commentButton"),saved=$("savedMessage"),comment=input.value.trim();
-if(!comment)return input.focus();
-button.disabled=true;
-try{
-await fetch(GOOGLE_SCRIPT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"comment="+encodeURIComponent(comment)});
-input.value="";
-saved.style.display="block";
-}catch(e){
-console.error("댓글 저장 오류:",e)
-}
-finally{
-button.disabled=false
-}
-}
-function wait(ms){return new Promise(r=>setTimeout(r,ms))}
-$("startButton").addEventListener("click",startExperience);
-$("messageButton").addEventListener("click",drawCard);
-$("commentButton").addEventListener("click",submitComment);
-$("commentToggle").addEventListener("click",()=>{
-const form=$("commentForm"),button=$("commentToggle");
-if(form.style.display==="block"){
-form.style.display="none";
-button.textContent="말랑달콤 타로에게 한마디 창열기"
-}else{
-form.style.display="block";
-button.textContent="말랑달콤 타로에게 한마디 창닫기";
-$("commentInput").focus()
-}
-});
-$("commentInput").addEventListener("keydown",e=>{
-if(e.key==="Enter")submitComment()
-});
-$("cardImage").addEventListener("error",e=>console.error("이미지 불러오기 실패:",e.target.src));
-loadLogo();
-loadData();
+
+/* 시작 */
+$('go').onclick = async () => {
+  $('err').textContent = '';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('err').textContent = '이 브라우저는 카메라를 쓸 수 없어요 (https 주소인지 확인해 주세요)'; return; }
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } }, audio: false });
+    $('cam').srcObject = st; await $('cam').play();
+  } catch (e) { $('err').textContent = '카메라를 켜지 못했어요 : ' + (e.name === 'NotAllowedError' ? '허락이 필요해요' : e.message); return; }
+  say(' ');                                   // 휴대폰 = 누른 순간에 한 번 말해 둬야 나중에 소리가 나요
+  try { if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch (e) {}
+  await keepAwake();
+  $('start').style.display = 'none';
+  S.start = Date.now();
+  setInterval(look, SET.every);
+};
+/* 켜진 화면을 누르면 바로 다시 인사 (시험용) */
+$('screen').onclick = () => { S.lastSay = 0; S.on = false; wake(); S.lastMove = Date.now(); };
 </script>
 </body>
 </html>
