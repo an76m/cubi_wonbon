@@ -30,7 +30,10 @@
   #screen .time { font-size: 16px; color: #a0707f; }
   #dbg { position: fixed; right: 8px; bottom: 8px; font: 12px/1.4 monospace; color: #555; text-align: right; pointer-events: none; }
   #cv { display: none; }
-  video { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; pointer-events: none; }
+  #black { position: fixed; inset: 0; background: #000; z-index: 1; }
+  #start, #screen { z-index: 2; }
+  #dbg { z-index: 3; }
 </style>
 </head>
 <body>
@@ -50,7 +53,8 @@
   <div class="sub">무엇을 도와드릴까요?</div>
   <div class="time" id="now"></div>
 </div>
-<video id="cam" playsinline muted autoplay></video>
+<video id="cam" playsinline muted></video>
+<div id="black"></div>
 <canvas id="cv" width="64" height="48"></canvas>
 <div id="dbg"></div>
 
@@ -62,17 +66,18 @@ const SET = {
   wakeRatio: 0.03,     // 화면의 3% 넘게 움직이면 사람이 왔다고 봐요
   stayOn: 15000,       // 마지막 움직임 뒤 15초 지나면 다시 꺼져요
   sayAgain: 60000,     // 같은 인사는 1분에 한 번만
-  warmup: 2000,        // 시작하고 2초는 카메라가 자리 잡게 쉬어요
-  debug: false         // true = 오른쪽 아래에 움직임 숫자
+  warmup: 3000,        // 시작하고 3초는 카메라가 밝기를 맞추게 쉬어요 (그동안 움직임으로 안 봐요)
+  hits: 2,             // 연달아 이만큼 움직여야 켜져요 (깜빡임으로 켜지지 않게)
+  debug: /[?&]debug/.test(location.search)   // 주소 끝에 ?debug = 오른쪽 아래에 움직임 숫자
 };
 const $ = id => document.getElementById(id);
-const S = { prev: null, on: false, lastMove: 0, lastSay: 0, start: 0, lock: null, voice: null };
+const S = { prev: null, on: false, lastMove: 0, lastSay: 0, start: 0, lock: null, voice: null, hit: 0 };
 
 /* 화면이 저절로 꺼지지 않게 (지원하는 브라우저만) */
 async function keepAwake() {
   try { if ('wakeLock' in navigator) { S.lock = await navigator.wakeLock.request('screen'); } } catch (e) {}
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.start) keepAwake(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.start) { keepAwake(); $('cam').play().catch(() => {}); S.prev = null; } });
 
 /* 한국어 목소리 */
 function pickVoice() {
@@ -110,6 +115,7 @@ setInterval(() => { if (S.on) tick(); }, 30000);
 /* 움직임 보기 : 아주 작게 줄인 흑백 그림을 지난번과 견줘요 (그림은 저장하지 않아요) */
 function look() {
   const v = $('cam'), cv = $('cv'), g = cv.getContext('2d', { willReadFrequently: true });
+  if (v.paused) v.play().catch(() => {});                                  // 멈췄으면 다시 (화면이 꺼졌다 켜질 때 등)
   if (v.readyState < 2) return;
   g.drawImage(v, 0, 0, cv.width, cv.height);
   const px = g.getImageData(0, 0, cv.width, cv.height).data, n = cv.width * cv.height, gray = new Uint8Array(n);
@@ -118,9 +124,10 @@ function look() {
   if (S.prev) for (let i = 0; i < n; i++) if (Math.abs(gray[i] - S.prev[i]) > SET.pixDiff) moved++;
   S.prev = gray;
   const ratio = moved / n, now = Date.now();
-  if (SET.debug) $('dbg').textContent = (ratio * 100).toFixed(1) + '% ' + (S.on ? 'ON' : 'off');
+  if (SET.debug) $('dbg').textContent = (ratio * 100).toFixed(1) + '% ' + (S.on ? 'ON' : 'off') + (v.paused ? ' ⏸' : '');
   if (now - S.start < SET.warmup) return;
-  if (ratio > SET.wakeRatio) { S.lastMove = now; wake(); }
+  S.hit = ratio > SET.wakeRatio ? S.hit + 1 : 0;
+  if (S.hit >= SET.hits) { S.lastMove = now; wake(); }
   else if (S.on && now - S.lastMove > SET.stayOn) sleep();
 }
 
@@ -146,6 +153,7 @@ $('go').onclick = async () => {
   try {
     const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } }, audio: false });
     $('cam').srcObject = st; await $('cam').play();
+    st.getVideoTracks()[0].addEventListener('ended', () => { $('err').textContent = '카메라가 꺼졌어요 · 다시 시작해 주세요'; $('start').style.display = 'flex'; });
   } catch (e) { $('err').textContent = '카메라를 켜지 못했어요 : ' + (e.name === 'NotAllowedError' ? '허락이 필요해요' : e.message); return; }
   say(' ');                                   // 휴대폰 = 누른 순간에 한 번 말해 둬야 나중에 소리가 나요
   try { if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch (e) {}
