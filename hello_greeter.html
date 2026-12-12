@@ -14,12 +14,17 @@
 <meta name="apple-mobile-web-app-title" content="인사하기">
 <style>
   html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; overflow: hidden; -webkit-user-select: none; user-select: none; }
-  #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; background: #111; }
+  #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; overflow-y: auto; box-sizing: border-box; gap: 18px; padding: 24px; text-align: center; background: #111; }
   #start h1 { margin: 0; font-size: 24px; }
   #start p { margin: 0; color: #aaa; font-size: 15px; line-height: 1.6; }
   #go { border: 0; border-radius: 16px; padding: 16px 34px; font-size: 19px; font-weight: 700; background: #ff7aa8; color: #fff; }
   #err { color: #ff8a8a; font-size: 14px; min-height: 20px; }
   #home { border: 2px solid #ff7aa8; border-radius: 14px; padding: 12px 24px; font-size: 16px; font-weight: 700; background: none; color: #ff9bbd; }
+  #opt { display: flex; flex-direction: column; gap: 10px; width: min(320px, 100%); background: #1c1c1c; border-radius: 14px; padding: 14px 16px; text-align: left; font-size: 15px; color: #ddd; }
+  #opt label { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; }
+  #opt input[type=checkbox] { width: 24px; height: 24px; accent-color: #ff7aa8; }
+  #opt input[type=range] { flex: 1; accent-color: #ff7aa8; }
+  #opt b { min-width: 44px; text-align: right; color: #ff9bbd; }
   #homeTip { display: none; max-width: 320px; color: #ccc; font-size: 14px; line-height: 1.6; background: #222; border-radius: 12px; padding: 12px 14px; }
   #screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 16px; padding: 24px; text-align: center;
     background: radial-gradient(circle at 50% 35%, #fff4f8, #ffd9e6); color: #6b3a4a; opacity: 0; transition: opacity .6s; }
@@ -40,8 +45,14 @@
 <!-- 1) 시작 : 휴대폰은 카메라 · 소리를 쓰려면 한 번 눌러야 해요 -->
 <div id="start">
   <h1>다가오면 인사하기</h1>
-  <p>시작을 누르고 카메라를 허락해 주세요.<br>화면이 까맣게 꺼졌다가, 누가 다가오면 켜지면서 인사해요.<br>영상은 저장하거나 어디로 보내지 않아요.</p>
+  <p>시작을 누르고 카메라를 허락해 주세요.<br>화면이 까맣게 꺼졌다가, 누가 다가오면 켜지면서 인사해요.<br>까만 화면을 두 번 톡 = 이 화면으로 돌아와요.<br>영상은 저장하거나 어디로 보내지 않아요.</p>
   <button id="go" type="button">시작하기</button>
+  <div id="opt">
+    <label>🔢 움직임 숫자 보기 <input type="checkbox" id="oDbg"></label>
+    <label>🗣 다가올 때마다 인사 (1분 기다림 없이) <input type="checkbox" id="oSay"></label>
+    <label>🎯 예민함 <input type="range" id="oSen" min="1" max="10" step="1"><b id="oSenV"></b></label>
+    <label>⏱ 꺼지기까지 <input type="range" id="oOff" min="5" max="60" step="5"><b id="oOffV"></b></label>
+  </div>
   <button id="home" type="button">📱 홈 화면에 아이콘 만들기</button>
   <div id="homeTip"></div>
   <div id="err"></div>
@@ -71,6 +82,18 @@ const SET = {
   debug: /[?&]debug/.test(location.search)   // 주소 끝에 ?debug = 오른쪽 아래에 움직임 숫자
 };
 const $ = id => document.getElementById(id);
+/* 🧪 시험 설정 = 시작 화면에서 바로 (이 기기에 기억 · 홈 아이콘으로 열어도 그대로) */
+const OPT_KEY = 'hello_greeter_opt';
+const OPT = Object.assign({ dbg: false, say: false, sen: 5, off: 15 }, (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY)) || {}; } catch (e) { return {}; } })());
+function optApply() {
+  SET.debug = OPT.dbg || /[?&]debug/.test(location.search);
+  SET.sayAgain = OPT.say ? 0 : 60000;
+  SET.wakeRatio = [0, .12, .09, .07, .05, .03, .022, .015, .01, .006, .003][OPT.sen];   // 1 = 둔함 · 10 = 아주 예민
+  SET.stayOn = OPT.off * 1000;
+  $('oSenV').textContent = OPT.sen; $('oOffV').textContent = OPT.off + '초';
+  $('dbg').style.display = SET.debug ? 'block' : 'none';
+  try { localStorage.setItem(OPT_KEY, JSON.stringify(OPT)); } catch (e) {}
+}
 const S = { prev: null, on: false, lastMove: 0, lastSay: 0, start: 0, lock: null, voice: null, hit: 0 };
 
 /* 화면이 저절로 꺼지지 않게 (지원하는 브라우저만) */
@@ -131,6 +154,13 @@ function look() {
   else if (S.on && now - S.lastMove > SET.stayOn) sleep();
 }
 
+$('oDbg').checked = OPT.dbg; $('oSay').checked = OPT.say; $('oSen').value = OPT.sen; $('oOff').value = OPT.off;
+$('oDbg').onchange = e => { OPT.dbg = e.target.checked; optApply(); };
+$('oSay').onchange = e => { OPT.say = e.target.checked; optApply(); };
+$('oSen').oninput = e => { OPT.sen = +e.target.value; optApply(); };
+$('oOff').oninput = e => { OPT.off = +e.target.value; optApply(); };
+optApply();
+
 /* 📱 홈 화면에 아이콘 만들기 */
 let installEv = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; });   // 안드로이드 크롬 · 삼성 인터넷 = 바로 띄울 수 있어요
@@ -149,6 +179,7 @@ $('home').onclick = async () => {
 /* 시작 */
 $('go').onclick = async () => {
   $('err').textContent = '';
+  if ($('cam').srcObject && $('cam').srcObject.active) { $('start').style.display = 'none'; S.start = Date.now(); S.prev = null; S.hit = 0; return; }   // 다시 시작 = 카메라 그대로
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('err').textContent = '이 브라우저는 카메라를 쓸 수 없어요 (https 주소인지 확인해 주세요)'; return; }
   try {
     const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } }, audio: false });
@@ -159,9 +190,11 @@ $('go').onclick = async () => {
   try { if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch (e) {}
   await keepAwake();
   $('start').style.display = 'none';
-  S.start = Date.now();
-  setInterval(look, SET.every);
+  S.start = Date.now(); S.prev = null; S.hit = 0;
+  if (!S.timer) S.timer = setInterval(look, SET.every);
 };
+/* ⚙ 까만 화면을 두 번 톡 = 시작 화면 (설정 바꾸기 · 카메라는 그대로) */
+$('black').addEventListener('dblclick', () => { $('start').style.display = 'flex'; $('go').textContent = '다시 시작'; });
 /* 켜진 화면을 누르면 바로 다시 인사 (시험용) */
 $('screen').onclick = () => { S.lastSay = 0; S.on = false; wake(); S.lastMove = Date.now(); };
 </script>
